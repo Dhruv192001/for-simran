@@ -11,7 +11,7 @@ const SKY_LINES = [
   "Every time you forgave me. Even when I didn't deserve it.",
   "You telling me before you sleep. Small thing. Big thing. 🌙",
   "That side smile in the garden photo. 🌿",
-  "Every day I get to know you a little more. 💫"
+  "24 November. You said yes. 💗"
 ];
 const SKY_FINAL = "Of all the stars in the sky, you're the one I'd find first. Every single time. 💗";
 

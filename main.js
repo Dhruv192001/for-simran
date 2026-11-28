@@ -12,10 +12,53 @@ const GATE_ANSWERS = ["dhruv"];
 const SHOW_LOVE = true;
 
 // Returns a WhatsApp chat link with a ready-typed message, or null if no number is set.
+// Phones use wa.me (opens the app). On laptops the wa.me redirect breaks emojis ("???"),
+// so there we open the WhatsApp desktop app directly (whatsapp://), with a WhatsApp Web fallback.
+const IS_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 function waLink(text) {
   if (!WHATSAPP_NUMBER) return null;
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  const msg = encodeURIComponent(text);
+  return IS_PHONE
+    ? `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`
+    : `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${msg}`;
 }
+// Laptop: the WhatsApp desktop app breaks emojis passed in links, so we copy the full message
+// (emojis survive copy-paste), open the chat in the app, and say "press ⌘V". WhatsApp Web as a fallback.
+function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext !== false) return navigator.clipboard.writeText(t).then(() => true, () => legacyCopy(t)); } catch (e) {}
+  return Promise.resolve(legacyCopy(t));
+}
+function legacyCopy(t) {
+  const ta = document.createElement("textarea");
+  ta.value = t; ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest('a[href^="whatsapp://"]');
+  if (!a || e.defaultPrevented) return;
+  e.preventDefault();
+  const href = a.getAttribute("href");
+  const params = new URLSearchParams(href.split("?")[1] || "");
+  const text = params.get("text") || "";
+  const web = `https://web.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(text)}`;
+  const mac = /Mac/.test(navigator.platform || navigator.userAgent);
+  copyText(text).then((ok) => {
+    location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}`;
+    document.querySelectorAll(".wa-fallback").forEach((x) => x.remove());
+    const f = document.createElement("div");
+    f.className = "wa-fallback";
+    f.innerHTML = (ok
+      ? `📋 Message copied! In WhatsApp, press <b>${mac ? "⌘" : "Ctrl"} + V</b> and send.`
+      : `Couldn't copy the message 🙈`) + ` <a target="_blank" rel="noopener" href="${web}">or use WhatsApp Web</a>`;
+    document.body.appendChild(f);
+    f.querySelector("a").addEventListener("click", () => f.remove());
+    setTimeout(() => f.remove(), 9000);
+  });
+});
 
 // ---------- Secret question gate ----------
 // Not real security (the files are public), just a cute little door.
@@ -686,7 +729,8 @@ const BDAY_LETTER = [
   "27 years ago today, the world got a little brighter. It just didn't know yet how much.",
   "I've been trying to write this for days. Turns out it's really hard to fit a whole person into one letter. But I'll try.",
   "You're the girl who carries everyone else's tears and still shows up smiling. Who says \"tum mat aao, ulta route hai\" because she cares about everyone more than herself. Who goes quiet when she's thinking, and makes everything feel softer when she laughs.",
-  "I wasn't there for most of your 26 years. But I'm really glad I get to be here for this one.",
+  "I wasn't there for most of your 26 years. But I get to be here for this one. And this time, as your boyfriend. 🥹",
+  "Six days before your birthday, you said yes. I still smile like an idiot every single time I think about it. Best early birthday gift I've ever got, and it wasn't even my birthday.",
   "So here's what I wish for you at 27:",
   "🌷 Days that feel lighter than the ones you've carried.<br>🤍 People who hold you the way you hold everyone else.<br>😂 More laughing till your stomach hurts. Less overthinking at 2am.<br>🏍️ And a back seat that's always yours, whenever you want it.",
   "Today you don't have to be strong. You don't have to take care of anyone. Today is just for you.",
@@ -694,9 +738,15 @@ const BDAY_LETTER = [
   "<b>I love you, Simran.</b> I love you right now, at 27, exactly the way you are. The quiet you, the laughing you, the overthinking-at-2am you. All of you.",
   "And I'll keep loving you. At 28, at 30, at 50, on every birthday after this one. Through the good days and the hard ones. That part isn't changing. Not ever.",
   "Whatever this year brings, you'll always have me. Always. 🤍",
-  "Happy birthday, pretty girl. I'm so glad you were born. 💗"
+  "Happy birthday, my girl. I'm so glad you were born. And I'm so, so glad you're mine. 💗"
 ];
-const BDAY_SIGN = "— Dhruv";
+const BDAY_SIGN = "— yours, Dhruv";
+// ✏️ Birthday perks (shown after the letter). Redeem sends me a WhatsApp.
+const BDAY_PERKS = [
+  ["💋", "One birthday kiss", "Valid all day. Okay fine, more than one."],
+  ["🏍️", "Birthday ride", "Anywhere you want. I drive, you hold on tight."],
+  ["👑", "Boss for a day", "Today you decide everything. I just say yes."]
+];
 
 function bdayPreview() { return /[?&]bday\b/.test(location.search); }
 function isBirthday() {
@@ -724,7 +774,7 @@ function openBirthday() {
       <div class="bday-stage" id="bdStage">
         <span class="bday-tag">30 November · ${BDAY.age} today ✨</span>
         <h1>Happy Birthday,<br><span class="nw">Simran</span> 🎂</h1>
-        <p class="bday-sub">${BDAY.age} looks really, really good on you.</p>
+        <p class="bday-sub">My girlfriend turns ${BDAY.age} today. 🥹<br><small>(still not used to saying that)</small></p>
         <div class="cake" id="bdCake">
           <div class="candles">${String(BDAY.age).split("").map((d) => `<div class="candle"><div class="flame"></div><div class="smoke"></div><span>${d}</span></div>`).join("")}</div>
           <div class="tier top"><div class="drip"></div></div>
@@ -740,6 +790,14 @@ function openBirthday() {
       </div>
       <div class="bday-letter" id="bdLetter">
         <div class="letter-paper">${lines}<p class="sign" style="animation-delay:${(0.3 + BDAY_LETTER.length * 0.45).toFixed(2)}s">${BDAY_SIGN}</p></div>
+        <div class="bday-perks">
+          <h3>Girlfriend birthday perks 🎁</h3>
+          <p>Perks of dating me on your birthday. Tap to redeem. 😌</p>
+          <div class="perk-list">${BDAY_PERKS.map(([e, t, sm]) => {
+            const u = waLink(`Redeeming my birthday perk: ${e} ${t} 😌🎂`);
+            return `<div class="perk"><span class="perk-e">${e}</span><div><b>${t}</b><small>${sm}</small></div>${u ? `<a class="btn" target="_blank" rel="noopener" href="${u}">Redeem</a>` : ""}</div>`;
+          }).join("")}</div>
+        </div>
         <div class="wish-jar" id="wishJar">
           <div class="jar"><span class="jar-lid"></span><div class="jar-glass"><i></i><i></i><i></i></div><span class="wish-paper" id="wishPaper">✨</span></div>
           <h3>The birthday wish jar ✨</h3>

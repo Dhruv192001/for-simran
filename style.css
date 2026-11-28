@@ -1140,3 +1140,28 @@ body:has(#askgf.open) .rain { z-index: 890; }
 .ag-ps { font-family: "Caveat", cursive; font-size: 26px !important; color: var(--pink-deep); font-weight: 700 !important; margin-top: 8px !important; }
 .ag-qwrap { position: relative; padding: 0 6px; }
 .ag-kiss { top: -0.9em; right: -4px; font-size: clamp(44px, 11vw, 74px); }
+
+/* 🎁 Girlfriend birthday perks */
+.bday-sub small { font-size: 14px; font-weight: 600; color: #9a6c80; }
+.bday-perks { margin: 26px auto 0; max-width: 520px; text-align: center; background: rgba(255,255,255,0.75); border-radius: 22px; padding: 22px 16px; box-shadow: var(--shadow); }
+.bday-perks h3 { font-family: "Caveat", cursive; font-size: 32px; color: var(--pink-deep); margin: 0 0 2px; }
+.bday-perks > p { margin: 0 0 14px; color: #7a4d62; font-size: 15px; }
+.perk-list { display: grid; gap: 10px; text-align: left; }
+.perk { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 2px dashed #ffc2d6; }
+.perk-e { font-size: 30px; flex: none; }
+.perk div { flex: 1; min-width: 0; }
+.perk b { display: block; color: #4a2c3a; font-size: 16px; }
+.perk small { color: #8a6878; font-size: 13px; line-height: 1.35; display: block; }
+.perk .btn { flex: none; padding: 8px 14px; font-size: 13px; }
+.ask-teaser span { white-space: nowrap; }
+
+/* Laptop: "WhatsApp didn't open?" helper */
+.wa-fallback {
+  position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 1000; max-width: calc(100vw - 32px);
+  background: #fff; color: #4a2c3a; border-radius: 999px; padding: 10px 18px; box-shadow: var(--shadow); font-size: 14px; font-weight: 600;
+  animation: toastIn 0.4s ease;
+}
+.wa-fallback a { color: var(--pink-deep); font-weight: 700; margin-left: 4px; }
+.wa-fallback { border-radius: 18px; text-align: center; line-height: 1.5; }
+.wa-fallback b { color: var(--pink-deep); }
+.wa-fallback a { display: inline-block; }

@@ -2,6 +2,9 @@
 // A cinematic little moment. It plays by itself on the home page (once per visit) until she answers.
 // After she says yes, the home page shows a small "since" badge instead.
 // ✏️ Edit the lines below.
+// 💗 She said yes on 24 November 2026. This date is saved for good: the question won't play by itself anymore,
+// and the home page shows "together since" with a day counter. (Set it to "" to bring the question back.)
+const TOGETHER_SINCE = "2026-11-24";
 const ASK_NAME = "Simran Suri,";
 const ASK_QUESTION = "will you be my girlfriend?";
 const ASK_LINES = [
@@ -27,10 +30,17 @@ const ASK_ANSWERS = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  // Testing: add ?askreset to the link to forget the answer and play it again (only on that device).
-  if (/[?&]askreset\b/.test(location.search)) {
+  // Testing: add ?askreset to the link to replay the whole question (only on that device, only that time).
+  const testing = /[?&]askreset\b/.test(location.search);
+  if (testing) {
     try { localStorage.removeItem("gfAnswer"); sessionStorage.removeItem("askSeen"); } catch (e) {}
   }
+  // The answer: the saved date (24 Nov) wins; her button choice (yes / obviously) is kept for the message.
+  const getAns = () => {
+    const saved = store.get("gfAnswer");
+    if (TOGETHER_SINCE && !testing) return { a: (saved && saved.a) || "yes", date: TOGETHER_SINCE + "T12:00:00" };
+    return saved;
+  };
   const fmt = (d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 
   // ---------- the overlay ----------
@@ -213,7 +223,7 @@ const ASK_ANSWERS = {
   function open(startAtYes) {
     ov.classList.add("open");
     document.documentElement.style.overflow = "hidden";
-    const ans = store.get("gfAnswer");
+    const ans = getAns();
     if (startAtYes && ans) return showYes(ans.a, ans.date);
     run++;
     scene("agIntro");
@@ -235,21 +245,30 @@ const ASK_ANSWERS = {
   const cta = hero.querySelector("a.btn");
   if (cta) cta.before(teaser); else hero.appendChild(teaser);
   function renderTeaser() {
-    const ans = store.get("gfAnswer");
+    const ans = getAns();
     if (ans) {
       teaser.classList.add("said-yes");
-      teaser.innerHTML = `💗 <b>Simran & Dhruv</b> · together since ${fmt(ans.date)}`;
+      const since = new Date(ans.date), now = new Date();
+      const a0 = new Date(since.getFullYear(), since.getMonth(), since.getDate());
+      const b0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const day = Math.round((b0 - a0) / 86400000) + 1;
+      const months = (now.getFullYear() - since.getFullYear()) * 12 + now.getMonth() - since.getMonth();
+      const extra = now.getDate() === since.getDate() && months > 0
+        ? ` · happy ${months} month${months > 1 ? "s" : ""} 🎉`
+        : day > 0 ? ` · day ${day}` : "";
+      const short = new Date(ans.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+      teaser.innerHTML = `💗 <b>Simran & Dhruv</b> <span>· since ${short}${extra}</span>`;
     } else {
       teaser.classList.remove("said-yes");
       teaser.innerHTML = `🔒 <b>Simran Suri…</b> I need to ask you something 👀`;
     }
   }
   renderTeaser();
-  teaser.addEventListener("click", () => open(!!store.get("gfAnswer")));
+  teaser.addEventListener("click", () => open(!!getAns()));
 
   // Plays by itself once per visit until she answers (not on her birthday: that day belongs to the cake 🎂)
   let auto = false;
-  try { auto = !store.get("gfAnswer") && !sessionStorage.getItem("askSeen"); } catch (e) {}
+  try { auto = !getAns() && !sessionStorage.getItem("askSeen"); } catch (e) {}
   if (auto && !(typeof isBirthday === "function" && isBirthday())) {
     try { sessionStorage.setItem("askSeen", "1"); } catch (e) {}
     const go = () => setTimeout(() => open(false), 1800);
