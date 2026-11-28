@@ -13,7 +13,7 @@ const SHOW_LOVE = true;
 
 // Returns a WhatsApp chat link with a ready-typed message, or null if no number is set.
 // Phones use wa.me (opens the app). On laptops the wa.me redirect breaks emojis ("???"),
-// so there we open the WhatsApp desktop app directly (whatsapp://), with a WhatsApp Web fallback.
+// so there we open the WhatsApp desktop app directly (whatsapp://), which keeps them.
 const IS_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 function waLink(text) {
   if (!WHATSAPP_NUMBER) return null;
@@ -22,42 +22,12 @@ function waLink(text) {
     ? `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`
     : `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${msg}`;
 }
-// Laptop: the WhatsApp desktop app breaks emojis passed in links, so we copy the full message
-// (emojis survive copy-paste), open the chat in the app, and say "press ⌘V". WhatsApp Web as a fallback.
-function copyText(t) {
-  try { if (navigator.clipboard && window.isSecureContext !== false) return navigator.clipboard.writeText(t).then(() => true, () => legacyCopy(t)); } catch (e) {}
-  return Promise.resolve(legacyCopy(t));
-}
-function legacyCopy(t) {
-  const ta = document.createElement("textarea");
-  ta.value = t; ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
-  document.body.appendChild(ta); ta.select();
-  let ok = false;
-  try { ok = document.execCommand("copy"); } catch (e) {}
-  ta.remove();
-  return ok;
-}
+// Laptop: open the chat in the WhatsApp app right here (no empty tab), message already typed.
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest('a[href^="whatsapp://"]');
   if (!a || e.defaultPrevented) return;
   e.preventDefault();
-  const href = a.getAttribute("href");
-  const params = new URLSearchParams(href.split("?")[1] || "");
-  const text = params.get("text") || "";
-  const web = `https://web.whatsapp.com/send?phone=${WHATSAPP_NUMBER}&text=${encodeURIComponent(text)}`;
-  const mac = /Mac/.test(navigator.platform || navigator.userAgent);
-  copyText(text).then((ok) => {
-    location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}`;
-    document.querySelectorAll(".wa-fallback").forEach((x) => x.remove());
-    const f = document.createElement("div");
-    f.className = "wa-fallback";
-    f.innerHTML = (ok
-      ? `📋 Message copied! In WhatsApp, press <b>${mac ? "⌘" : "Ctrl"} + V</b> and send.`
-      : `Couldn't copy the message 🙈`) + ` <a target="_blank" rel="noopener" href="${web}">or use WhatsApp Web</a>`;
-    document.body.appendChild(f);
-    f.querySelector("a").addEventListener("click", () => f.remove());
-    setTimeout(() => f.remove(), 9000);
-  });
+  location.href = a.getAttribute("href");
 });
 
 // ---------- Secret question gate ----------
