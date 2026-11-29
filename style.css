@@ -1165,3 +1165,5 @@ body:has(#askgf.open) .rain { z-index: 890; }
 .wa-fallback { border-radius: 18px; text-align: center; line-height: 1.5; }
 .wa-fallback b { color: var(--pink-deep); }
 .wa-fallback a { display: inline-block; }
+.mic-meter { width: min(260px, 70vw); height: 8px; margin: 14px auto 0; border-radius: 99px; background: rgba(255,255,255,0.7); overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.08); }
+.mic-meter i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #8fe3c8, var(--pink)); transition: width 0.08s linear; }

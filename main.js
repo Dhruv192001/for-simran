@@ -698,14 +698,14 @@ const BDAY_LETTER = [
   "Happy birthday, Simran. 🎂",
   "27 years ago today, the world got a little brighter. It just didn't know yet how much.",
   "I've been trying to write this for days. Turns out it's really hard to fit a whole person into one letter. But I'll try.",
-  "You're the girl who carries everyone else's tears and still shows up smiling. Who says \"tum mat aao, ulta route hai\" because she cares about everyone more than herself. Who goes quiet when she's thinking, and makes everything feel softer when she laughs.",
+  "You're the girl who carries everyone else's tears and still shows up smiling. Who says \"tum mat aao, ulta route hai, tum pareshan ho jaoge, thak jaoge\" because she cares about everyone more than herself. Who goes quiet when she's thinking, and makes everything feel softer when she laughs.",
   "I wasn't there for most of your 26 years. But I get to be here for this one. And this time, as your boyfriend. 🥹",
   "Six days before your birthday, you said yes. I still smile like an idiot every single time I think about it. Best early birthday gift I've ever got, and it wasn't even my birthday.",
   "So here's what I wish for you at 27:",
-  "🌷 Days that feel lighter than the ones you've carried.<br>🤍 People who hold you the way you hold everyone else.<br>😂 More laughing till your stomach hurts. Less overthinking at 2am.<br>🏍️ And a back seat that's always yours, whenever you want it.",
+  "🌷 Days that feel lighter than the ones you've carried.<br>🤍 People who hold you the way you hold everyone else.<br>😂 More laughing till your stomach hurts. More days that feel easy.<br>🏍️ And a back seat that's always yours, whenever you want it.",
   "Today you don't have to be strong. You don't have to take care of anyone. Today is just for you.",
   "And since it's your day, let me say it properly. No jokes, no hiding behind emojis:",
-  "<b>I love you, Simran.</b> I love you right now, at 27, exactly the way you are. The quiet you, the laughing you, the overthinking-at-2am you. All of you.",
+  "<b>I love you, Simran.</b> I love you right now, at 27, exactly the way you are. The quiet you, the laughing you, the sleepy you, the stubborn you. All of you.",
   "And I'll keep loving you. At 28, at 30, at 50, on every birthday after this one. Through the good days and the hard ones. That part isn't changing. Not ever.",
   "Whatever this year brings, you'll always have me. Always. 🤍",
   "Happy birthday, my girl. I'm so glad you were born. And I'm so, so glad you're mine. 💗"
@@ -744,15 +744,14 @@ function openBirthday() {
       <div class="bday-stage" id="bdStage">
         <span class="bday-tag">30 November · ${BDAY.age} today ✨</span>
         <h1>Happy Birthday,<br><span class="nw">Simran</span> 🎂</h1>
-        <p class="bday-sub">My girlfriend turns ${BDAY.age} today. 🥹<br><small>(still not used to saying that)</small></p>
+        <p class="bday-sub">My girlfriend turns ${BDAY.age} today. 🥹</p>
         <div class="cake" id="bdCake">
           <div class="candles">${String(BDAY.age).split("").map((d) => `<div class="candle"><div class="flame"></div><div class="smoke"></div><span>${d}</span></div>`).join("")}</div>
           <div class="tier top"><div class="drip"></div></div>
           <div class="tier bottom"><div class="drip"></div><div class="sprinkles"></div></div>
           <div class="plate"></div>
         </div>
-        <p class="bday-wish" id="bdWish">Close your eyes. Make a wish. 🤫<br>Then blow out the candles 🌬️</p>
-        <div class="game-btns" id="bdBlowBtns"><button class="btn" id="bdMic">🎤 Blow into the mic</button><button class="btn ghost" id="bdTap">or just tap the flames</button></div>
+        <p class="bday-wish" id="bdWish">Close your eyes. Make a wish. 🤫<br>Then tap the flames to blow them out 🌬️</p>
         <div class="bday-env-wrap" id="bdEnvWrap">
           <div class="big-env" id="bdEnv"><div class="heart-seal">💌</div></div>
           <p class="bday-hint">a letter for the birthday girl · tap to open</p>
@@ -780,20 +779,15 @@ function openBirthday() {
           <button class="btn ghost" id="bdClose">Close 🎀</button></div>
       </div>`;
     document.body.appendChild(ov);
-    const close = () => { ov.classList.remove("open"); document.documentElement.style.overflow = ""; if (ov._stopMic) ov._stopMic(); };
+    const close = () => { ov.classList.remove("open"); document.documentElement.style.overflow = ""; };
     ov.querySelector(".bday-x").addEventListener("click", close);
     ov.querySelector("#bdClose").addEventListener("click", close);
-    // 🕯️ Candles: tap a flame, or blow into the mic
-    let mic = null;
-    const stopMic = () => { if (mic) { mic.stream.getTracks().forEach((t) => t.stop()); mic.ctx.close(); mic = null; } };
-    ov._stopMic = stopMic;
+    // 🕯️ Candles: tap a flame to blow it out
     function blowOut(c) {
       if (c.classList.contains("out")) return;
       c.classList.add("out");
       if (navigator.vibrate) navigator.vibrate(30);
       if (ov.querySelectorAll(".candle:not(.out)").length) return;
-      stopMic();
-      ov.querySelector("#bdBlowBtns").style.display = "none";
       const wish = ov.querySelector("#bdWish");
       wish.innerHTML = "Yay! 🎉 I hope every bit of that wish comes true. 💫";
       wish.classList.add("done");
@@ -804,36 +798,6 @@ function openBirthday() {
       }, 1600);
     }
     ov.querySelectorAll(".candle").forEach((c) => c.addEventListener("click", () => blowOut(c)));
-    ov.querySelector("#bdTap").addEventListener("click", () => {
-      ov.querySelector("#bdWish").innerHTML = "Tap each flame 🔥 (wish first! 🤫)";
-    });
-    ov.querySelector("#bdMic").addEventListener("click", async () => {
-      const btn = ov.querySelector("#bdMic");
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const an = ctx.createAnalyser(); an.fftSize = 512;
-        ctx.createMediaStreamSource(stream).connect(an);
-        mic = { stream, ctx };
-        btn.textContent = "Listening… blow! 🌬️";
-        const buf = new Uint8Array(an.fftSize);
-        let loud = 0;
-        const listen = () => {
-          if (!mic) return;
-          an.getByteTimeDomainData(buf);
-          let sum = 0;
-          for (const v of buf) sum += ((v - 128) / 128) ** 2;
-          const rms = Math.sqrt(sum / buf.length);
-          loud = rms > 0.2 ? loud + 1 : Math.max(0, loud - 1);
-          if (loud > 6) { const c = ov.querySelector(".candle:not(.out)"); if (c) blowOut(c); loud = 0; }
-          requestAnimationFrame(listen);
-        };
-        listen();
-      } catch (e) {
-        btn.style.display = "none";
-        ov.querySelector("#bdWish").innerHTML = "No mic? No problem. Tap the flames 🔥";
-      }
-    });
 
     // ✨ Wish jar: the wish goes to WhatsApp
     const wishText = ov.querySelector("#wishText"), wishSend = ov.querySelector("#wishSend");
@@ -872,12 +836,9 @@ function openBirthday() {
   ov.querySelector("#bdEnv").classList.remove("open");
   ov.querySelector("#bdEnvWrap").classList.remove("show");
   ov.querySelectorAll(".candle").forEach((c) => c.classList.remove("out"));
-  ov.querySelector("#bdBlowBtns").style.display = "";
-  ov.querySelector("#bdMic").textContent = "🎤 Blow into the mic";
-  ov.querySelector("#bdMic").style.display = "";
   const w = ov.querySelector("#bdWish");
   w.classList.remove("done");
-  w.innerHTML = "Close your eyes. Make a wish. 🤫<br>Then blow out the candles 🌬️";
+  w.innerHTML = "Close your eyes. Make a wish. 🤫<br>Then tap the flames to blow them out 🌬️";
   ov.classList.add("open");
   document.documentElement.style.overflow = "hidden";
   heartRain(2200, ["🎈", "🎉", "💗", "✨"]);
