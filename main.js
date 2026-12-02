@@ -146,7 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // 2. Otherwise plays "Tum Se Hi" from YouTube in a small corner player
 //    (tries each ID in order if one can't be embedded).
 // 3. If YouTube fails too, plays the original tune in music/song.m4a.
-const SONG_TITLE = "Tum Se Hi 🎶";
+const SONG_TITLE = "Tu Hi Mera 🎶";
 const MP3 = "music/song.mp3";
 const YT_IDS = ["mt9xg0mmt28", "_iW51b--Q9w", "3TxI1HH2JK8"];
 
@@ -718,6 +718,11 @@ const BDAY_PERKS = [
   ["👑", "Boss for a day", "Today you decide everything. I just say yes."]
 ];
 
+// ✏️ After her birthday (keepsake mode in Memories)
+const BDAY_PERKS_DONE = "You redeemed all 3. Every single one. 😌💗";
+const BDAY_JAR_LATE = "You didn't fill this one on your birthday. So it's still open, just for you. 🤍<br>No expiry, no deadline. <b>Perks of being my girlfriend.</b> 😌<br>Write one wish, anytime. I'll try my very best to make it come true.";
+const BDAY_CARD_LATE = "The cake, the letter, and a wish jar still waiting for you. ✨";
+
 function bdayPreview() { return /[?&]bday\b/.test(location.search); }
 function isBirthday() {
   const d = new Date();
@@ -728,6 +733,8 @@ function birthdayStarted() {
 }
 
 function openBirthday() {
+  // After the day it opens as a keepsake from Memories: same cake + letter, perks marked redeemed, wish jar still open.
+  const past = !isBirthday();
   let ov = document.getElementById("bday");
   if (!ov) {
     ov = document.createElement("div");
@@ -742,9 +749,9 @@ function openBirthday() {
       <div class="bday-confetti">${confetti}</div>
       <button class="close-x bday-x" aria-label="Close">×</button>
       <div class="bday-stage" id="bdStage">
-        <span class="bday-tag">30 November · ${BDAY.age} today ✨</span>
+        <span class="bday-tag">${past ? `30 November ${BDAY.year} · the day you turned ${BDAY.age} ✨` : `30 November · ${BDAY.age} today ✨`}</span>
         <h1>Happy Birthday,<br><span class="nw">Simran</span> 🎂</h1>
-        <p class="bday-sub">My girlfriend turns ${BDAY.age} today. 🥹</p>
+        <p class="bday-sub">${past ? `My girlfriend turned ${BDAY.age}. 🥹` : `My girlfriend turns ${BDAY.age} today. 🥹`}</p>
         <div class="cake" id="bdCake">
           <div class="candles">${String(BDAY.age).split("").map((d) => `<div class="candle"><div class="flame"></div><div class="smoke"></div><span>${d}</span></div>`).join("")}</div>
           <div class="tier top"><div class="drip"></div></div>
@@ -761,8 +768,9 @@ function openBirthday() {
         <div class="letter-paper">${lines}<p class="sign" style="animation-delay:${(0.3 + BDAY_LETTER.length * 0.45).toFixed(2)}s">${BDAY_SIGN}</p></div>
         <div class="bday-perks">
           <h3>Girlfriend birthday perks 🎁</h3>
-          <p>Perks of dating me on your birthday. Tap to redeem. 😌</p>
+          <p>${past ? BDAY_PERKS_DONE : "Perks of dating me on your birthday. Tap to redeem. 😌"}</p>
           <div class="perk-list">${BDAY_PERKS.map(([e, t, sm]) => {
+            if (past) return `<div class="perk redeemed"><span class="perk-e">${e}</span><div><b>${t}</b><small>${sm}</small></div><span class="perk-done">Redeemed ✓</span></div>`;
             const u = waLink(`Redeeming my birthday perk: ${e} ${t} 😌🎂`);
             return `<div class="perk"><span class="perk-e">${e}</span><div><b>${t}</b><small>${sm}</small></div>${u ? `<a class="btn" target="_blank" rel="noopener" href="${u}">Redeem</a>` : ""}</div>`;
           }).join("")}</div>
@@ -770,7 +778,7 @@ function openBirthday() {
         <div class="wish-jar" id="wishJar">
           <div class="jar"><span class="jar-lid"></span><div class="jar-glass"><i></i><i></i><i></i></div><span class="wish-paper" id="wishPaper">✨</span></div>
           <h3>The birthday wish jar ✨</h3>
-          <p>Write down one wish. Big, small, silly, anything. It goes straight to me, and I'll try my very best to make it come true. 🤍</p>
+          <p>${past ? BDAY_JAR_LATE : "Write down one wish. Big, small, silly, anything. It goes straight to me, and I'll try my very best to make it come true. 🤍"}</p>
           <textarea id="wishText" rows="3" maxlength="300" placeholder="I wish…"></textarea>
           <a class="btn" id="wishSend" target="_blank" rel="noopener">Drop it in the jar ✨</a>
           <p class="wish-done" id="wishDone"></p>
@@ -850,6 +858,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const card = document.getElementById("bdayCard");
   if (card && birthdayStarted()) {
     card.closest(".moment").hidden = false;
+    if (!isBirthday()) card.querySelector("p").textContent = BDAY_CARD_LATE;
     card.addEventListener("click", openBirthday);
   }
   // Home: countdown to her birthday (until 30 Nov). At midnight the page reloads into birthday mode.
