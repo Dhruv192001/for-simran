@@ -261,6 +261,7 @@
       setTimeout(run, 50);
     }
 
+    const envs = [];
     letters.forEach((l) => {
       const env = document.createElement("div");
       env.className = "envelope";
@@ -283,7 +284,13 @@
         env.classList.add("read");
       });
       wrap.appendChild(env);
+      envs.push(env);
     });
+    // A link like openwhen.html#you-feel-sad opens that letter straight away (the mood check-in on home uses this).
+    const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const wanted = decodeURIComponent(location.hash.slice(1));
+    const hit = wanted ? letters.findIndex((l) => slugOf(l.label) === wanted) : -1;
+    if (hit >= 0) afterGate(() => setTimeout(() => envs[hit].click(), 300));
     // ✏️ "Sit with me": quiet screen, one soft line at a time.
     const SIT_LINES = [
       "Hey. I'm right here.",

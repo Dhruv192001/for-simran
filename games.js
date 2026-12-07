@@ -44,6 +44,8 @@
     const bs = document.getElementById("best-scan"), bw = document.getElementById("best-wheel");
     if (bs) bs.textContent = sc ? `machines broken: ${sc} 💥` : "";
     if (bw) bw.textContent = wl ? `last: ${wl}` : "";
+    const tb = store.get("tugBest"), bt = document.getElementById("best-tug");
+    if (bt) bt.textContent = tb ? `best: ${tb} taps 💪` : "";
   }
   refreshBests();
 
@@ -461,6 +463,98 @@
       }
       document.getElementById("wheelHub").addEventListener("click", spin);
       cv.addEventListener("click", spin);
+    },
+
+    // ---------------- 💪 Who loves more? (tug of war) ----------------
+    tug() {
+      const SECONDS = 15;
+      // ✏️ What "Dhruv" shouts while pulling back
+      const HIM = ["I love you more 😤", "Nope. Me. 😌", "Not so fast! 💪", "Pulling with all my heart 💗", "You're cute when you're competitive 🙈", "Secret power: activated ✨"];
+      title.textContent = "Who loves more? 😤";
+      body.innerHTML = `
+        <p class="game-sub">Tap as fast as you can to pull the rope to your side. Dhruv is pulling too. 😏</p>
+        <div class="ride-hud"><span id="tTaps">0 taps</span><span id="tTime">${SECONDS}s</span></div>
+        <div class="tug" id="tug">
+          <div class="tug-mid"></div>
+          <div class="tug-move" id="tMove"><div class="tug-rope"><span class="tug-knot">💗</span></div></div>
+          <div class="tug-side me"><span class="tug-who" id="tMe">👧</span><small>you</small></div>
+          <div class="tug-side him"><span class="tug-who" id="tHim">👦</span><small>Dhruv</small></div>
+          <div class="tug-say" id="tSay"></div>
+        </div>
+        <button class="btn tug-btn" id="tBtn">Tap to start 💪</button>
+        <div id="tOut"></div>`;
+      const arena = document.getElementById("tug"), move = document.getElementById("tMove");
+      const btn = document.getElementById("tBtn"), sayEl = document.getElementById("tSay");
+      const meEl = document.getElementById("tMe"), out = document.getElementById("tOut");
+      let state = "ready", pos = 0, taps = 0, t0 = 0, last = 0, lastSay = 0, eased = false, timer = null;
+      const place = () => { move.style.transform = `translateX(${(pos / 100) * arena.clientWidth * 0.28}px)`; };
+      const shout = (txt) => { sayEl.textContent = txt; sayEl.classList.remove("show"); void sayEl.offsetWidth; sayEl.classList.add("show"); };
+      function start() {
+        state = "on"; pos = 0; taps = 0; eased = false; out.innerHTML = "";
+        document.getElementById("tTaps").textContent = "0 taps";
+        arena.classList.remove("hug");
+        btn.textContent = "I love you more! 💗";
+        t0 = last = performance.now();
+        timer = setInterval(loop, 30);
+      }
+      function pull(e) {
+        if (e) e.preventDefault();
+        if (state === "ready" || (state === "end" && e && e.currentTarget === btn)) return start();
+        if (state !== "on") return;
+        taps++; pos -= 5.5;
+        document.getElementById("tTaps").textContent = `${taps} tap${taps === 1 ? "" : "s"}`;
+        meEl.classList.remove("tug-pull"); void meEl.offsetWidth; meEl.classList.add("tug-pull");
+        const f = document.createElement("span");
+        f.className = "tug-plus"; f.textContent = "💗";
+        f.style.left = 10 + Math.random() * 25 + "%";
+        arena.appendChild(f);
+        setTimeout(() => f.remove(), 800);
+        if (navigator.vibrate && taps % 4 === 0) navigator.vibrate(8);
+      }
+      function loop() {
+        const now = performance.now(), dt = Math.min(0.08, (now - last) / 1000), el = (now - t0) / 1000;
+        last = now;
+        let rate = 9 + el * 0.7;
+        if (pos < -55) { rate = 60; if (now - lastSay > 1800) { shout(HIM[Math.floor(Math.random() * HIM.length)]); lastSay = now; } }
+        else if (pos > 50) { rate = 0; if (!eased) { shout("Okay okay, I'll let you catch up 🙈"); eased = true; } }
+        pos = Math.max(-100, Math.min(100, pos + rate * dt));
+        place();
+        const left = Math.max(0, SECONDS - el);
+        document.getElementById("tTime").textContent = `${Math.ceil(left)}s`;
+        if (left <= 0) finish();
+      }
+      function finish() {
+        clearInterval(timer); timer = null;
+        state = "done";
+        btn.textContent = "…";
+        shout("");
+        const p0 = pos, a0 = performance.now();
+        const settle = setInterval(() => {
+          const p = Math.min(1, (performance.now() - a0) / 700);
+          pos = p0 * (1 - p); place();
+          if (p >= 1) {
+            clearInterval(settle);
+            arena.style.setProperty("--hugx", Math.max(40, arena.clientWidth * 0.44 - 44) + "px");
+            arena.classList.add("hug");
+            if (navigator.vibrate) navigator.vibrate([30, 60, 30]);
+            const best = store.get("tugBest") || 0;
+            if (taps > best) store.set("tugBest", taps);
+            setTimeout(() => {
+              out.innerHTML = `<div class="big">It's a tie. 🙈💗</div>
+                <p>Turns out you both love each other the most. No winners. Just us.</p>
+                <p class="game-sub">You said “I love you more” <b>${taps}</b> times in ${SECONDS} seconds.${taps > best && best ? " New record! 🏆" : ""}</p>
+                <div class="game-btns">${waBtn(`I love you more. I tapped ${taps} times in ${SECONDS} seconds to prove it 😤💗`, "Send him proof 💬")}</div>`;
+              state = "end";
+              btn.textContent = "Rematch 😤";
+              if (typeof heartRain === "function") heartRain(1800, ["💗", "💕", "🫂", "✨"]);
+            }, 900);
+          }
+        }, 30);
+      }
+      btn.addEventListener("pointerdown", pull);
+      arena.addEventListener("pointerdown", pull);
+      place();
+      cleanup = () => { clearInterval(timer); };
     }
   };
 })();

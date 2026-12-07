@@ -38,8 +38,8 @@
 
   <main>
     <section class="hero">
-      <!-- Put her photo at images/simran.jpg -->
-      <img src="images/simran.jpg" alt="Simran" class="hero-photo"
+      <!-- Home photo: images/home.jpg (a 500×500 square crop). -->
+      <img src="images/home.jpg" alt="Simran" class="hero-photo"
            onerror="this.outerHTML='<div class=&quot;hero-photo fallback&quot;>🌸</div>'" />
       <h1>Hey Simran <span>👋</span></h1>
       <p class="typed" id="typed"></p>
@@ -55,6 +55,14 @@
         <small>today's little note 🌼</small>
         <p id="daily"></p>
         <small class="muted">a new one every day. come back tomorrow 👀</small>
+      </div>
+      <!-- 💭 Mood check-in (the moods and replies are in ask.js → MOODS) -->
+      <div class="mood-check fade-in" id="moodCheck">
+        <small>quick check-in 💭</small>
+        <h3>How's your heart today?</h3>
+        <p class="mood-earlier" id="moodEarlier" hidden></p>
+        <div class="mood-chips" id="moodChips"></div>
+        <div class="mood-reply" id="moodReply" hidden></div>
       </div>
       <div class="cards">
         <a href="reasons.html" class="card fade-in">
@@ -130,7 +138,7 @@
       }
       setTimeout(tick, deleting ? 25 : 55);
     }
-    tick();
+    afterGate(tick); // starts typing once the opening animation is done
 
     // ✏️ Today's note: one per day, it cycles through this list.
     const notes = [

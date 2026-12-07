@@ -73,6 +73,124 @@ document.addEventListener("click", (e) => {
   setTimeout(() => input.focus(), 100);
 })();
 
+// ---------- Opening animation ----------
+// Once per visit: her name, a beating heart, two little lines. She taps the heart and it
+// turns into a heart-shaped window that opens into the site (and the tap starts the music).
+// Preview it any time by adding ?intro to the link, e.g. index.html?intro
+// ✏️ Change the words below. One pair is picked per visit.
+const INTRO_NAME = "Simran…";
+const INTRO_LINES = [
+  ["I heard your heartbeat once.", "Now listen to mine. 💓"],
+  ["Every time you open this…", "my heart does this. 💓"],
+  ["You're here.", "And my heart already knows it. 💓"],
+  ["Hi, my girl. 🤍", "My heart's been waiting for you. 💓"],
+  ["Before you go in…", "this is what you do to me. 💓"]
+];
+const INTRO_TAP = "tap my heart to come in 🤍";
+
+(function intro() {
+  const force = /[?&]intro\b/.test(location.search);
+  if (document.body.classList.contains("stage-mode") || document.getElementById("gate")) return;
+  try {
+    if (!force && sessionStorage.getItem("intro")) return;
+    sessionStorage.setItem("intro", "1");
+  } catch (e) {}
+  let visits = 0;
+  try { visits = parseInt(localStorage.getItem("visits"), 10) || 0; } catch (e) {}
+  const [l1, l2] = INTRO_LINES[visits % INTRO_LINES.length];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const HEART = "M50 86C20 64 4 48 4 28 4 14 15 4 28 4c10 0 18 6 22 14 4-8 12-14 22-14 13 0 24 10 24 24 0 20-16 36-46 58z";
+
+  const ov = document.createElement("div");
+  ov.id = "intro";
+  const floats = Array.from({ length: 14 }, () => {
+    const e = ["💗", "🤍", "🌸", "💕", "✨"][Math.floor(Math.random() * 5)];
+    return `<i style="left:${(Math.random() * 96).toFixed(1)}%;font-size:${(12 + Math.random() * 16).toFixed(0)}px;animation-duration:${(7 + Math.random() * 6).toFixed(1)}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s">${e}</i>`;
+  }).join("");
+  ov.innerHTML = `
+    <div class="in-floats">${floats}</div>
+    <div class="in-center">
+      <p class="in-name"></p>
+      <button class="in-heart" aria-label="Open">
+        <span class="in-ring"></span><span class="in-ring r2"></span>
+        <svg viewBox="0 0 100 90" aria-hidden="true">
+          <defs><linearGradient id="inGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9cbc"/><stop offset="0.55" stop-color="#ff5f8f"/><stop offset="1" stop-color="#e8507f"/></linearGradient></defs>
+          <path d="${HEART}" fill="url(#inGrad)"/>
+          <path d="M24 18c-7 1-11 7-11 13" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <p class="in-l1"></p>
+      <p class="in-l2"></p>
+      <p class="in-tap"></p>
+    </div>`;
+  ov.querySelector(".in-name").textContent = INTRO_NAME;
+  ov.querySelector(".in-l1").textContent = l1;
+  ov.querySelector(".in-l2").textContent = l2;
+  ov.querySelector(".in-tap").textContent = INTRO_TAP;
+  document.body.appendChild(ov);
+  document.documentElement.style.overflow = "hidden";
+
+  const born = Date.now();
+  let opened = false;
+  function open() {
+    if (opened || Date.now() - born < 500) return;
+    opened = true;
+    ov.classList.add("go");
+    if (navigator.vibrate) navigator.vibrate([30, 70, 45]);
+    const heart = ov.querySelector(".in-heart svg");
+    const r = heart.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.45;
+    // little hearts burst out
+    const burst = document.createElement("div");
+    burst.className = "in-burst";
+    burst.style.left = cx + "px"; burst.style.top = cy + "px";
+    burst.innerHTML = Array.from({ length: 16 }, (_, k) => {
+      const a = (k / 16) * Math.PI * 2, d = 90 + Math.random() * 90;
+      const e = ["💗", "💕", "✨", "🌸"][k % 4];
+      return `<b style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px">${e}</b>`;
+    }).join("");
+    ov.appendChild(burst);
+
+    const done = () => {
+      ov.remove();
+      document.documentElement.style.overflow = "";
+    };
+    const std = window.CSS && CSS.supports && CSS.supports("mask-composite", "exclude");
+    const wk = !std && window.CSS && CSS.supports && CSS.supports("-webkit-mask-composite", "xor");
+    if (calm || (!std && !wk)) {
+      setTimeout(() => ov.classList.add("fade"), 450);
+      setTimeout(done, 1100);
+      return;
+    }
+    // the heart becomes a window into the site, and grows until it fills the screen
+    const svgUrl = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='${HEART}'/></svg>`)}")`;
+    const st = ov.style, pre = std ? "mask" : "webkitMask";
+    const K = (Math.max(innerWidth, innerHeight) * 4.2) / r.width;
+    const frame = (k, fade) => {
+      const w = r.width * k, h = r.height * k;
+      st[pre + "Size"] = `${w}px ${h}px, 100% 100%`;
+      st[pre + "Position"] = `${cx - w / 2}px ${cy - h * 0.45}px, 0 0`;
+      if (fade !== undefined) st.opacity = fade;
+    };
+    setTimeout(() => {
+      st[pre + "Image"] = `${svgUrl}, linear-gradient(#000, #000)`;
+      st[pre + "Repeat"] = "no-repeat";
+      st[pre + "Composite"] = std ? "exclude" : "xor";
+      frame(1);
+      const t0 = performance.now(), dur = 1300;
+      (function step(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 0.5 - Math.cos(Math.PI * p) / 2; // ease in-out
+        frame(Math.pow(K, e), p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3);
+        if (p < 1) requestAnimationFrame(step); else done();
+      })(t0);
+    }, 520);
+  }
+  ov.addEventListener("click", open);
+  ov.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") open(); });
+  setTimeout(() => ov.querySelector(".in-heart").focus({ preventScroll: true }), 600);
+})();
+
 document.addEventListener("DOMContentLoaded", () => {
   // Mobile menu
   const menuBtn = document.querySelector(".menu-btn");
@@ -481,9 +599,9 @@ function toast(text, ms = 3800) {
   setTimeout(() => t.classList.add("bye"), ms);
   setTimeout(() => t.remove(), ms + 500);
 }
-// Runs fn once the lock screen is gone.
+// Runs fn once the lock screen and the opening animation are gone.
 function afterGate(fn) {
-  if (document.getElementById("gate")) return setTimeout(() => afterGate(fn), 400);
+  if (document.getElementById("gate") || document.getElementById("intro")) return setTimeout(() => afterGate(fn), 400);
   fn();
 }
 
@@ -556,7 +674,7 @@ document.addEventListener("DOMContentLoaded", () => {
     clearTimeout(idleTimer);
     if (idleShown) return;
     idleTimer = setTimeout(() => {
-      if (document.hidden || document.getElementById("gate") || document.getElementById("love")) return resetIdle();
+      if (document.hidden || document.getElementById("gate") || document.getElementById("intro") || document.getElementById("love")) return resetIdle();
       idleShown = true;
       toast("Still here? I like that. 🙈");
     }, 45000);
@@ -914,3 +1032,11 @@ document.addEventListener("DOMContentLoaded", () => {
     afterGate(() => setTimeout(openBirthday, 600));
   }
 });
+
+// ---------- Cute extras on every page: the bunny 🐰 + goodnight mode 🌙 (cute.js) ----------
+(function () {
+  if (document.body.classList.contains("stage-mode")) return;
+  const s = document.createElement("script");
+  s.src = "cute.js";
+  document.body.appendChild(s);
+})();
