@@ -5,6 +5,8 @@
 // ---------- 🐰 The bunny ----------
 // She names it the first time she taps it. Feed it once a day; it grows little accessories.
 const PET_DEFAULT_NAME = "Mochi";
+// Change this number to make the bunny forget its name and ask her again (once, on every device).
+const PET_NAME_ROUND = 2;
 // Things the bunny says when she taps it (a few are "from Dhruv" 👀)
 const PET_LINES = [
   "Dhruv says hi. He also says he misses you. (He told me not to tell you. Oops.) 🙊",
@@ -74,6 +76,13 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   // twitches its ears, wiggles its nose, yawns, sneezes, waves when she comes back.
   const pet = lsGet("pet") || { name: "", fed: "", days: 0 };
   const save = () => lsSet("pet", pet);
+  // forget any old name once, so it asks again
+  try {
+    if (localStorage.getItem("petNameRound") !== String(PET_NAME_ROUND)) {
+      pet.name = ""; save();
+      localStorage.setItem("petNameRound", String(PET_NAME_ROUND));
+    }
+  } catch (e) {}
   const name = () => pet.name || PET_DEFAULT_NAME;
   const hungry = () => pet.fed !== today();
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -118,11 +127,11 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     wrap.style.left = x + "px";
     wrap.classList.toggle("on-left", x + size() / 2 < innerWidth / 2);
   }
-  const savePos = () => { try { localStorage.setItem("petX", String(x / innerWidth)); } catch (e) {} };
-  let saved = NaN;
-  try { saved = parseFloat(localStorage.getItem("petX")); } catch (e) {}
-  setX(isFinite(saved) ? saved * innerWidth : innerWidth - size() - 12);
-  addEventListener("resize", () => setX(x));
+  // Home is the bottom-right corner. It wanders a little around it, and goes back home after you drop it somewhere.
+  const home = () => innerWidth - size() - 12;
+  try { localStorage.removeItem("petX"); } catch (e) {}
+  setX(home());
+  addEventListener("resize", () => { if (!carrying) setX(home()); });
 
   function renderLook() {
     const got = PET_LEVELS.filter(([d]) => pet.days >= d);
@@ -135,6 +144,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   // ----- talking -----
   let bubbleTimer;
   const talking = () => wrap.classList.contains("talking");
+  const naming = () => talking() && !!bubble.querySelector(".pet-form");
   function say(html, ms = 6500) {
     clearTimeout(bubbleTimer);
     bubble.innerHTML = html;
@@ -166,7 +176,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
       setTimeout(() => h.remove(), 1800 + i * 120);
     }
   }
-  const footer = () => `<small class="pet-foot">${esc(name())} · fed ${pet.days} day${pet.days === 1 ? "" : "s"} 💗</small>`;
+  const footer = () => `<small class="pet-foot">${esc(name())} · fed ${pet.days} day${pet.days === 1 ? "" : "s"} 💗 · <button class="pet-rename" type="button" data-rename>rename</button></small>`;
 
   // ----- eyes follow her finger / mouse -----
   let lookHold = 0, lookFrame = 0, lookReset;
@@ -191,9 +201,9 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   // ----- hopping around -----
   let busy = false, carrying = false;
   function wander(target) {
-    if (busy || carrying || isNight()) return;
+    if (busy || carrying || (isNight() && target === undefined)) return;
     hush();
-    const to = target !== undefined ? target : 8 + Math.random() * (innerWidth - size() - 16);
+    const to = target !== undefined ? target : home() - Math.random() * Math.min(140, innerWidth * 0.3);
     const dist = clamp(to, 6, innerWidth - size() - 6) - x;
     if (Math.abs(dist) < 36) return act("hop", 600);
     busy = true;
@@ -210,7 +220,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
         wrap.style.setProperty("--lean", "0deg");
         wrap.style.transition = "";
         lookHold = 0; setLook(0, 0);
-        busy = false; savePos();
+        busy = false;
         return;
       }
       wrap.style.transition = "left 0.42s cubic-bezier(.3, .6, .4, 1)";
@@ -240,14 +250,19 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
 
   // ----- tap -----
   let suppress = false;
+  let draft = "";
   function askName() {
     say(`<p>Hi! 🐰 I'm your new bunny. Dhruv sent me to look after you.</p><p><b>What's my name?</b></p>
-      <form class="pet-form"><input maxlength="18" placeholder="${PET_DEFAULT_NAME}" aria-label="Bunny's name" /><button class="btn">That's me 💗</button></form>`, 0);
+      <form class="pet-form"><input maxlength="18" placeholder="${PET_DEFAULT_NAME}" aria-label="Bunny's name" enterkeyhint="done" /><button class="btn" type="submit">That's me 💗</button></form>
+      <button class="pet-later" type="button" data-later>later</button>`, 0);
     const f = bubble.querySelector("form"), inp = f.querySelector("input");
+    inp.value = draft;
+    inp.addEventListener("input", () => { draft = inp.value; });
     setTimeout(() => inp.focus(), 100);
     f.addEventListener("submit", (e) => {
       e.preventDefault();
       pet.name = (inp.value.trim() || PET_DEFAULT_NAME).slice(0, 18);
+      draft = "";
       save();
       act("happy", 1800); hearts(7);
       const wa = typeof waLink === "function" && waLink(`I named our bunny ${pet.name} 🐰💗`);
@@ -312,15 +327,17 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   });
   bubble.addEventListener("click", (e) => {
     e.stopPropagation();
+    if (e.target.closest("[data-later]")) { hush(); return; }
+    if (e.target.closest("[data-rename]")) { draft = pet.name; askName(); return; }
     if (e.target.closest("[data-feed]")) { hush(); feed(); }
     if (e.target.closest("[data-gn]")) { hush(); openGoodnight(true); }
   });
-  document.addEventListener("click", (e) => { if (!wrap.contains(e.target)) hush(); });
+  document.addEventListener("click", (e) => { if (!wrap.contains(e.target) && !naming()) hush(); });
 
   // ----- head pats (rub it), and pick it up (press & hold) -----
-  let down = null, pressTimer, rubDir = 0, flips = 0, rubEnd, hoverX = null;
+  let down = null, pressTimer, rubDir = 0, flips = 0, rubEnd;
   function stroke(dx) {
-    if (Math.abs(dx) < 2 || carrying) return;
+    if (Math.abs(dx) < 2 || carrying || naming()) return;
     const d = Math.sign(dx);
     if (d !== rubDir) {
       rubDir = d; flips++;
@@ -367,7 +384,9 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
       wrap.style.bottom = "";
       act("land", 520);
       if (h > 40) { setTimeout(() => say(`<p>${pick(PET_DROP)}</p>`, 2600), 200); if (navigator.vibrate) navigator.vibrate(18); }
-      busy = false; savePos();
+      busy = false;
+      clearTimeout(drop.home);
+      drop.home = setTimeout(() => { if (!carrying && !talking() && Math.abs(x - home()) > 30) wander(home()); }, 3800);
     }, t);
   }
   body.addEventListener("pointerdown", (e) => {
@@ -376,7 +395,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     body.classList.add("press");
     try { body.setPointerCapture(e.pointerId); } catch (err) {}
     clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => { if (down && down.moved < 12 && !carrying) pickUp(e); }, 480);
+    pressTimer = setTimeout(() => { if (down && down.moved < 12 && !carrying && !naming()) pickUp(e); }, 520);
   });
   body.addEventListener("pointermove", (e) => {
     if (carrying) return carry(e);
@@ -385,12 +404,8 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
       down.moved += Math.abs(dx) + Math.abs(e.clientY - down.ly);
       down.lx = e.clientX; down.ly = e.clientY;
       if (down.moved > 12) { clearTimeout(pressTimer); body.classList.remove("press"); stroke(dx); }
-    } else if (e.pointerType === "mouse") {
-      if (hoverX !== null) stroke(e.clientX - hoverX);
-      hoverX = e.clientX;
     }
   });
-  body.addEventListener("pointerleave", () => { hoverX = null; });
   const up = () => {
     clearTimeout(pressTimer);
     body.classList.remove("press");
