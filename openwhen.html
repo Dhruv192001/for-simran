@@ -74,6 +74,20 @@
         sit: true
       },
       {
+        label: "you feel insecure about us",
+        title: "I'm all yours 🤍",
+        body: [
+          "If you're reading this, that little voice is back. The one that says I still think about my past. Or that one day I'll leave.",
+          "First: it's okay that you feel this. I'm not annoyed, and you're not too much. Feeling insecure just means you care. And I love that you care.",
+          "Now let me answer that voice: No. I don't miss my past. I'm not looking back. I'm not going anywhere.",
+          "You're not a phase, Simran. You're not a “for now”. You're who I want. For real, and for long.",
+          "And you never have to wonder quietly. Ask me anything, anytime. I'll answer honestly. Always.",
+          "Or just text me “remind me”. I'll remind you. Every single time. 🤍"
+        ],
+        wa: "Remind me 🥺🤍",
+        allYours: true
+      },
+      {
         label: "you think I'm going out of my way",
         title: "It's not out of my way 🏍️",
         body: [
@@ -276,6 +290,10 @@
         const url = l.wa && waLink(l.wa);
         if (url) body.insertAdjacentHTML("beforeend", `<p class="wa-wrap"><a class="btn" target="_blank" rel="noopener" href="${url}">Text me 💬</a></p>`);
         if (l.breathe) startBreathing(body);
+        if (l.allYours) {
+          body.insertAdjacentHTML("beforeend", `<p class="wa-wrap"><button class="btn ghost" id="ayBtn">Watch my promise again 🔐</button></p>`);
+          body.querySelector("#ayBtn").addEventListener("click", () => { close(); if (window.openAllYours) openAllYours(); });
+        }
         if (l.sit) {
           body.insertAdjacentHTML("beforeend", `<p class="wa-wrap"><button class="btn" id="sitBtn">Sit with me for a bit 🤍</button></p>`);
           body.querySelector("#sitBtn").addEventListener("click", () => startSit(l.sitWa));

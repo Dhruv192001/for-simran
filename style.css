@@ -1520,3 +1520,48 @@ body:has(#story.open) .toast, body:has(#story.open) #pet { display: none; }
 .tug.hug::after { content: "💗"; position: absolute; left: 50%; top: 18%; transform: translate(-50%, 0); font-size: 40px; animation: pop 0.6s cubic-bezier(.3, 1.6, .5, 1); }
 #tOut .big { font-family: "Caveat", cursive; font-weight: 700; font-size: 38px; color: var(--pink-deep); margin-top: 6px; }
 #tOut p { margin: 4px 0; }
+
+/* ---------- 🔐 All yours (cute.js) ---------- */
+#ay {
+  position: fixed; inset: 0; z-index: 895; display: none; overflow: hidden; text-align: center; color: #fbe7ef;
+  background: radial-gradient(circle at 50% 35%, #4a2342 0%, #2b1631 55%, #170d1d 100%);
+  -webkit-tap-highlight-color: transparent;
+}
+#ay.open { display: block; }
+body:has(#ay.open) .toast, body:has(#ay.open) #pet { display: none; }
+.ay-x { position: absolute; z-index: 5; background: rgba(255, 255, 255, 0.12); color: #fff; }
+.ay-floats i { position: absolute; bottom: -40px; font-style: normal; opacity: 0.35; animation: inFloat linear infinite; }
+.ay-scene { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 24px 22px; }
+#ay[data-scene="lines"] .ay-lines, #ay[data-scene="lock"] .ay-lock, #ay[data-scene="done"] .ay-done { display: flex; }
+.ay-lines { cursor: pointer; }
+.ay-line { max-width: 460px; font-size: clamp(20px, 5.4vw, 25px); line-height: 1.5; font-weight: 600; margin: 0; opacity: 0; transform: translateY(12px); filter: blur(4px); transition: opacity 0.7s, transform 0.7s, filter 0.7s; }
+.ay-line.show { opacity: 1; transform: none; filter: none; }
+.ay-line.big { font-family: "Caveat", cursive; font-weight: 700; font-size: clamp(42px, 11vw, 58px); color: #ffc2d8; line-height: 1.15; }
+.ay-tap { position: absolute; bottom: 30px; font-size: 12px; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.4); }
+.ay-ask { font-family: "Caveat", cursive; font-size: 32px; font-weight: 700; color: #ffc2d8; margin: 0 0 34px; animation: lineIn 0.8s ease both; }
+.ay-padlock { --p: 0; position: relative; width: 150px; height: 170px; border: 0; background: none; padding: 0; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; animation: pop 0.7s cubic-bezier(.3, 1.6, .5, 1); }
+.ay-ring { position: absolute; left: 50%; top: 58%; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%;
+  background: conic-gradient(#ff8fb3 calc(var(--p) * 360deg), rgba(255, 255, 255, 0.1) 0);
+  -webkit-mask: radial-gradient(circle, transparent 77px, #000 78px); mask: radial-gradient(circle, transparent 77px, #000 78px); }
+.ay-shackle { position: absolute; left: 50%; top: 6px; width: 70px; height: 74px; margin-left: -35px; border: 11px solid #e9c8d6; border-bottom: 0; border-radius: 40px 40px 0 0; transform: translateY(-16px); transition: transform 0.35s cubic-bezier(.5, 1.8, .5, 1); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.5); }
+.ay-padlock.held .ay-shackle { transform: translateY(calc(-16px + var(--p) * 12px)); transition: none; }
+.ay-padlock.shut .ay-shackle { transform: translateY(4px); }
+.ay-body { position: absolute; left: 50%; top: 64px; width: 112px; height: 92px; margin-left: -56px; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(160deg, #ff9cbc, #e8507f); box-shadow: 0 14px 30px rgba(232, 80, 127, 0.45), inset 0 4px 0 rgba(255, 255, 255, 0.35); }
+.ay-body b { font-family: "Caveat", cursive; font-size: 34px; color: #fff; }
+.ay-body i { font-style: normal; font-size: 26px; }
+.ay-padlock.held .ay-body { animation: ayShake 0.12s linear infinite; }
+@keyframes ayShake { 50% { transform: translateX(1.5px) rotate(0.6deg); } }
+.ay-padlock.shut .ay-body { animation: ayClick 0.5s ease-out; box-shadow: 0 0 60px rgba(255, 143, 179, 0.8), inset 0 4px 0 rgba(255, 255, 255, 0.35); }
+@keyframes ayClick { 30% { transform: scale(1.12); } 60% { transform: scale(0.96); } }
+.ay-hint { margin: 28px 0 0; font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, 0.75); animation: inNudge 1.6s ease-in-out infinite; }
+.ay-key { position: absolute; left: 50%; top: 50%; font-size: 34px; opacity: 0; pointer-events: none; }
+.ay-key.fly { animation: ayKey 1.6s ease-in forwards; }
+@keyframes ayKey { 0% { opacity: 1; transform: translate(40px, 10px) rotate(0); } 100% { opacity: 0; transform: translate(220px, -380px) rotate(720deg) scale(0.4); } }
+.ay-done { gap: 4px; }
+.ay-locked { font-size: 64px; animation: pop 0.8s cubic-bezier(.3, 1.6, .5, 1); filter: drop-shadow(0 0 24px rgba(255, 143, 179, 0.7)); }
+.ay-done h2 { font-family: "Caveat", cursive; font-size: clamp(42px, 11vw, 54px); color: #ffc2d8; margin: 10px 0 8px; line-height: 1.1; animation: lineIn 0.9s 0.3s ease both; }
+.ay-text { max-width: 420px; font-size: 17px; line-height: 1.6; margin: 0 0 10px; animation: lineIn 0.9s 0.8s ease both; }
+.ay-small { font-size: 13px; color: rgba(255, 255, 255, 0.55); margin: 0 0 8px; animation: lineIn 0.9s 1.3s ease both; }
+.ay-done .game-btns { animation: lineIn 0.9s 1.7s ease both; }
+#ay .btn.ghost { background: rgba(255, 255, 255, 0.12); color: #fff; box-shadow: none; border: 1px solid rgba(255, 255, 255, 0.3); }

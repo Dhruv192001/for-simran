@@ -21,10 +21,13 @@ const PET_LINES = [
   "Ear scratches please. 🐰",
   "You're my favourite human. Don't tell Dhruv. 🤫",
   "If anyone makes you sad, I will bite their ankles. Tiny bites. Very scary. 😤",
-  "You look cute today. Dhruv made me say it. Also, I agree. 💗"
+  "You look cute today. Dhruv made me say it. Also, I agree. 💗",
+  "Between you and me: he's completely, hopelessly yours. Like, embarrassingly. 🙈",
+  "He only talks about one girl. Spoiler: it's you. 💗"
 ];
 const PET_MORNING = "Good morning! ☀️ Did you sleep well?";
-const PET_NIGHT = ["It's late… 😴 we should both sleep.", "zzz… five more minutes… 💤", "Goodnight already? Okay… one cuddle first. 🤍"];
+// At night it naps (zzz). One tap wakes it up for a few minutes, then it's back to normal.
+const PET_WAKE = ["Mmm… I'm up, I'm up 🥱", "*yawns* Oh, hi! 🥱", "I wasn't sleeping. I was resting my eyes. 😴", "You woke me up… worth it. 🥹"];
 const PET_HUNGRY = "I'm a little hungry… 🥺";
 const PET_FED = ["Yum! 🥕 Thank you!", "Nom nom nom… best carrot ever 😋", "Full and happy. Just like you make him. 💗"];
 // After head pats (rubbing it), when it's picked up, and when it lands
@@ -54,6 +57,29 @@ const GN_LINES = [
 ];
 const GN_LATE = "It's {time}. Why are you still awake?? Go to sleep 😤💗"; // 1 am – 5 am
 const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
+
+// ---------- 🔐 All yours ----------
+// For when she feels insecure (thinks I still like my past / that I'll leave).
+// Plays once by itself on the home page, then from Open When ("you feel insecure about us")
+// and the mood check-in. Preview: add ?allyours to the link.
+// ✏️ Only keep lines that are 100% true. She'll remember every word.
+const AY_LINES = [
+  "Simran…",
+  "I know that sometimes a little voice in your head tells you I still think about my past.",
+  "That one day I'll get bored. Or leave. Or go back.",
+  "And it's okay that you feel that sometimes. You're not “too much” for it.",
+  "But I want you to hear this from me. Clearly. No jokes.",
+  "My past is just that. Past. It's over, and I don't want it back.",
+  "I'm not comparing you to anyone. There's no one to compare you to.",
+  "When I think about my future, I don't see anyone else. Just you.",
+  "I chose you. And I'll keep choosing you. Every single day.",
+  "I'm not going anywhere, Simran.",
+  "I'm all yours. 🤍"
+];
+const AY_LOCK = "Hold the lock to close it 🔐";
+const AY_DONE_TITLE = "All yours. Only yours. 🤍";
+const AY_DONE_TEXT = "Whenever that voice comes back, open this again. Or just text me “remind me”, and I'll remind you. As many times as you need. I'll never get annoyed. Ever.";
+const AY_WA = "Remind me 🥺🤍";
 
 (function cute() {
   if (document.body.classList.contains("stage-mode")) return;
@@ -85,6 +111,8 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   } catch (e) {}
   const name = () => pet.name || PET_DEFAULT_NAME;
   const hungry = () => pet.fed !== today();
+  let awakeUntil = 0;
+  const sleeping = () => isNight() && Date.now() > awakeUntil;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   const wrap = document.createElement("div");
@@ -136,8 +164,8 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   function renderLook() {
     const got = PET_LEVELS.filter(([d]) => pet.days >= d);
     acc.innerHTML = got.map(([, , e], i) => `<i class="a${i}">${e}</i>`).join("");
-    wrap.classList.toggle("hungry", hungry() && !isNight());
-    wrap.classList.toggle("asleep", isNight());
+    wrap.classList.toggle("hungry", hungry() && !sleeping());
+    wrap.classList.toggle("asleep", sleeping());
   }
   renderLook();
 
@@ -187,7 +215,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     setLook(clamp((px - cx) / 140, -1, 1) * 2.6, clamp((py - cy) / 140, -1, 1) * 2.1);
   }
   document.addEventListener("pointermove", (e) => {
-    if (Date.now() < lookHold || isNight() || lookFrame) return;
+    if (Date.now() < lookHold || sleeping() || lookFrame) return;
     lookFrame = requestAnimationFrame(() => { lookFrame = 0; lookAt(e.clientX, e.clientY); });
     clearTimeout(lookReset);
     lookReset = setTimeout(() => setLook(0, 0), 3500);
@@ -201,7 +229,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   // ----- hopping around -----
   let busy = false, carrying = false;
   function wander(target) {
-    if (busy || carrying || (isNight() && target === undefined)) return;
+    if (busy || carrying || (sleeping() && target === undefined)) return;
     hush();
     const to = target !== undefined ? target : home() - Math.random() * Math.min(140, innerWidth * 0.3);
     const dist = clamp(to, 6, innerWidth - size() - 6) - x;
@@ -236,7 +264,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     if (calm || document.hidden || busy || carrying || talking() || wrap.classList.contains("petting")) return;
     if (document.querySelector("#game.open, #bday.open, #mnth.open, #gn.open, #story.open")) return;
     const r = Math.random();
-    if (isNight()) { if (r < 0.35) act("twitch", 600); return; }
+    if (sleeping()) { if (r < 0.35) act("twitch", 600); return; }
     if (r < 0.26) return wander();
     if (r < 0.4) return act("wiggle", 900);
     if (r < 0.52) return act("twitch", 600);
@@ -310,9 +338,14 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     if (suppress) { suppress = false; return; }
     if (talking() && bubble.querySelector("form")) return;
     if (!pet.name) return askName();
-    if (isNight()) {
-      act("hop", 600);
-      say(`<p>${pick(PET_NIGHT)}</p><button class="btn" data-gn>Say goodnight 🌙</button>`);
+    if (sleeping()) {
+      // wake up for a few minutes, then everything works like in the day
+      awakeUntil = Date.now() + 4 * 60 * 1000;
+      renderLook();
+      act("yawn", 1700);
+      setTimeout(() => say(`<p>${pick(PET_WAKE)}</p>`, 3500), 900);
+      clearTimeout(renderLook.t);
+      renderLook.t = setTimeout(renderLook, 4 * 60 * 1000 + 200);
       return;
     }
     if (hungry()) {
@@ -330,7 +363,6 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     if (e.target.closest("[data-later]")) { hush(); return; }
     if (e.target.closest("[data-rename]")) { draft = pet.name; askName(); return; }
     if (e.target.closest("[data-feed]")) { hush(); feed(); }
-    if (e.target.closest("[data-gn]")) { hush(); openGoodnight(true); }
   });
   document.addEventListener("click", (e) => { if (!wrap.contains(e.target) && !naming()) hush(); });
 
@@ -422,12 +454,12 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
   addEventListener("scroll", () => {
     const dy = Math.abs(scrollY - lastY);
     lastY = scrollY;
-    if (dy > 80 && Date.now() - lastWhee > 5000 && !busy && !carrying && !isNight()) { lastWhee = Date.now(); act("whee", 900); }
+    if (dy > 80 && Date.now() - lastWhee > 5000 && !busy && !carrying && !sleeping()) { lastWhee = Date.now(); act("whee", 900); }
   }, { passive: true });
   let hiddenAt = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 60000 && !isNight() && pet.name) {
+    if (hiddenAt && Date.now() - hiddenAt > 60000 && !sleeping() && pet.name) {
       setTimeout(() => { act("wave", 1500); say(`<p>You're back! 🥹 I missed you.</p>`, 3500); }, 600);
     }
   });
@@ -437,11 +469,123 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     setTimeout(() => {
       let hi = false;
       try { hi = !!sessionStorage.getItem("petHi"); sessionStorage.setItem("petHi", "1"); } catch (e) {}
-      if (hi || isNight()) return;
+      if (hi || sleeping()) return;
       if (!pet.name) { act("hop", 600); say(`<p>Psst… down here! 🐰</p><p>Tap me.</p>`, 6000); }
       else { act("wave", 1500); say(`<p>Hi Simran! 👋 It's me, ${esc(name())}.</p>`, 3500); }
     }, 6500);
   });
+
+  // =================== 🔐 all yours ===================
+  function openAllYours() {
+    let ov = document.getElementById("ay");
+    if (!ov) {
+      const floats = Array.from({ length: 16 }, () =>
+        `<i style="left:${(Math.random() * 96).toFixed(1)}%;font-size:${(12 + Math.random() * 14).toFixed(0)}px;animation-duration:${(8 + Math.random() * 6).toFixed(1)}s;animation-delay:-${(Math.random() * 10).toFixed(1)}s">${pick(["🤍", "💗", "✨"])}</i>`).join("");
+      const wa = typeof waLink === "function" && waLink(AY_WA);
+      ov = document.createElement("div");
+      ov.id = "ay";
+      ov.innerHTML = `
+        <div class="ay-floats">${floats}</div>
+        <button class="close-x ay-x" aria-label="Close">×</button>
+        <div class="ay-scene ay-lines"><p class="ay-line"></p><small class="ay-tap">tap to continue</small></div>
+        <div class="ay-scene ay-lock">
+          <p class="ay-ask">So here's my promise. Lock it with me?</p>
+          <button class="ay-padlock" aria-label="Hold to lock">
+            <span class="ay-ring"></span>
+            <span class="ay-shackle"></span>
+            <span class="ay-body"><b>S</b><i>💗</i><b>D</b></span>
+          </button>
+          <p class="ay-hint"></p>
+          <span class="ay-key">🔑</span>
+        </div>
+        <div class="ay-scene ay-done">
+          <div class="ay-locked">🔒</div>
+          <h2></h2>
+          <p class="ay-text"></p>
+          <p class="ay-small">Locked forever. Key's gone. You're stuck with me now. 😌</p>
+          <div class="game-btns">${wa ? `<a class="btn" target="_blank" rel="noopener" href="${wa}">Remind me 🤍</a>` : ""}<button class="btn ghost" id="ayClose">Close</button></div>
+        </div>`;
+      ov.querySelector(".ay-hint").textContent = AY_LOCK;
+      ov.querySelector(".ay-done h2").textContent = AY_DONE_TITLE;
+      ov.querySelector(".ay-text").textContent = AY_DONE_TEXT;
+      document.body.appendChild(ov);
+      const close = () => { clearTimeout(ov._t); clearInterval(ov._hold); ov.classList.remove("open"); document.documentElement.style.overflow = ""; };
+      ov.querySelector(".ay-x").addEventListener("click", close);
+      ov.querySelector("#ayClose").addEventListener("click", close);
+      // lines: one at a time, tap to go faster
+      const lineEl = ov.querySelector(".ay-line");
+      ov._next = () => {
+        clearTimeout(ov._t);
+        if (ov._i >= AY_LINES.length) return scene("lock");
+        const t = AY_LINES[ov._i++];
+        lineEl.classList.remove("show", "big");
+        setTimeout(() => {
+          lineEl.textContent = t;
+          lineEl.classList.toggle("big", ov._i === 1 || ov._i === AY_LINES.length);
+          lineEl.classList.add("show");
+        }, 350);
+        ov._t = setTimeout(ov._next, 2400 + t.length * 45);
+      };
+      ov.querySelector(".ay-lines").addEventListener("click", () => ov._next());
+      const scene = (n) => { ov.dataset.scene = n; };
+      // the lock: hold to close it
+      const lock = ov.querySelector(".ay-padlock");
+      let p = 0, holding = false;
+      const setP = () => lock.style.setProperty("--p", p);
+      const start = (e) => {
+        e.preventDefault();
+        if (ov.dataset.scene !== "lock" || lock.classList.contains("shut")) return;
+        holding = true;
+        lock.classList.add("held");
+        clearInterval(ov._hold);
+        let last = performance.now(), beat = 0;
+        ov._hold = setInterval(() => {
+          const now = performance.now(), dt = Math.min(0.06, (now - last) / 1000);
+          last = now;
+          p = Math.max(0, Math.min(1, p + (holding ? dt / 1.8 : -dt / 0.8)));
+          setP();
+          if (holding && p > beat + 0.25) { beat += 0.25; if (navigator.vibrate) navigator.vibrate(12); }
+          if (p >= 1) { clearInterval(ov._hold); shut(); }
+          if (!holding && p <= 0) clearInterval(ov._hold);
+        }, 30);
+      };
+      const stop = () => { holding = false; lock.classList.remove("held"); };
+      lock.addEventListener("pointerdown", start);
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => lock.addEventListener(ev, stop));
+      lock.addEventListener("contextmenu", (e) => e.preventDefault());
+      function shut() {
+        holding = false;
+        lock.classList.add("shut");
+        if (navigator.vibrate) navigator.vibrate([40, 80, 60]);
+        ov.querySelector(".ay-hint").textContent = "click. 🤍";
+        setTimeout(() => ov.querySelector(".ay-key").classList.add("fly"), 500);
+        if (typeof heartRain === "function") setTimeout(() => heartRain(2600, ["🤍", "💗", "✨", "🔒"]), 400);
+        setTimeout(() => scene("done"), 2300);
+      }
+      ov._reset = () => { p = 0; setP(); lock.classList.remove("shut", "held"); ov.querySelector(".ay-key").classList.remove("fly"); ov.querySelector(".ay-hint").textContent = AY_LOCK; };
+      ov._scene = scene;
+    }
+    hush();
+    ov._reset();
+    ov._i = 0;
+    ov._scene("lines");
+    ov.classList.add("open");
+    document.documentElement.style.overflow = "hidden";
+    setTimeout(ov._next, 500);
+  }
+  window.openAllYours = openAllYours;
+
+  // plays once by itself on the home page (after the opening animation, not over another surprise)
+  if (document.querySelector(".hero")) {
+    const force = /[?&]allyours\b/.test(location.search);
+    let seen = false;
+    try { seen = !force && localStorage.getItem("allYoursSeen") === "1"; } catch (e) {}
+    if (!seen) after(() => setTimeout(() => {
+      if (document.querySelector("#mnth.open, #bday.open, #askgf.open, #gn.open")) return;
+      try { localStorage.setItem("allYoursSeen", "1"); } catch (e) {}
+      openAllYours();
+    }, force ? 300 : 1500));
+  }
 
   // =================== 🌙 goodnight ===================
   function openGoodnight(fromPet) {
@@ -496,7 +640,7 @@ const GN_WA = "Goodnight 🌙 Sweet dreams 💗";
     let seen = false;
     try { seen = !gnPreview && sessionStorage.getItem("gnSeen"); if (!seen) sessionStorage.setItem("gnSeen", "1"); } catch (e) {}
     if (!seen) after(() => setTimeout(() => {
-      if (document.querySelector("#mnth.open, #bday.open, #askgf.open, #game.open, #constellation.open")) return;
+      if (document.querySelector("#mnth.open, #bday.open, #askgf.open, #game.open, #constellation.open, #ay.open")) return;
       openGoodnight();
     }, gnPreview ? 400 : 2200));
   }

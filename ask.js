@@ -292,6 +292,7 @@ const MOODS = [
   { e: "😤", label: "annoyed", reply: "Who do I need to fight? 😤 Give me a name. (If it's me… I'm already sorry. 🙈)", letter: "you're upset with me", wa: "Mood check: 😤 annoyed. Need to rant." },
   { e: "😮‍💨", label: "stressed", reply: "Okay. Pause for a second. Breathe with me. 🌬️", breathe: true, wa: "Mood check: 😮‍💨 stressed today. Need you." },
   { e: "🥰", label: "missing you", reply: "He misses you more. That's not up for debate. 🙈", call: true, wa: "Mood check: 🥰 missing you" },
+  { e: "🫣", label: "insecure", reply: "Hey. Look at me. 🤍 I'm not going anywhere. I'm all yours. Only yours.", letter: "you feel insecure about us", wa: "Mood check: 🫣 feeling a bit insecure. Remind me? 🥺" },
   { e: "🌙", label: "need some quiet", reply: "Take your space. It's yours. I'll be right here whenever you're ready. 🤍", letter: "you want to be alone", wa: "Mood check: 🌙 need a little quiet time. I'm okay 🤍" }
 ];
 
